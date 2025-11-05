@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Not Düzenleyici</title>
+    <style>
+        :root {
+            --bg-color: #f9f9f9;
+            --text-color: #222;
+            --container-bg: #ffffff;
+            --container-border: #ddd;
+            --textarea-bg: #fdfdfd;
+            --button-bg: #007bff;
+            --button-text: #ffffff;
+            --summary-bg: #e9f5ff;
+            --summary-border: #bce8f1;
+            --toggle-btn-bg: #eee;
+        }
+
+        body.dark-mode {
+            --bg-color: #1a1a1a;
+            --text-color: #f0f0f0;
+            --container-bg: #2a2a2a;
+            --container-border: #444;
+            --textarea-bg: #333;
+            --button-bg: #0056b3;
+            --button-text: #ffffff;
+            --summary-bg: #0d2c44;
+            --summary-border: #004a7c;
+            --toggle-btn-bg: #444;
+        }
+
+        body {
+            font-family: sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--container-border);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        #theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--toggle-btn-bg);
+            color: var(--text-color);
+            border: 1px solid var(--container-border);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 40px;
+            text-align: center;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        h2 {
+            border-bottom: 2px solid var(--button-bg);
+            padding-bottom: 10px;
+            /* İSTEK 1: Başlığı ortala */
+            text-align: center;
+        }
+
+        textarea {
+            width: 98%;
+            height: 200px;
+            margin-bottom: 10px;
+            background-color: var(--textarea-bg);
+            color: var(--text-color);
+            border: 1px solid var(--container-border);
+            padding: 10px;
+            border-radius: 4px;
+        }
+
+        button {
+            background-color: var(--button-bg);
+            color: var(--button-text);
+            border: none;
+            padding: 12px 20px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+
+        button:disabled {
+            background-color: #ccc;
+        }
+
+        #summary-output {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: var(--summary-bg);
+            border: 1px solid var(--summary-border);
+            border-radius: 4px;
+            min-height: 50px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <button id="theme-toggle">🌙</button>
+
+    <h2 id="main-title"></h2>
+    <p id="description-text"></p>
+
+    <textarea id="text-input"></textarea> <button id="summarize-btn"></button>
+
+    <h3 id="summary-heading"></h3>
+    <div id="summary-output">
+        <p id="summary-placeholder"></p>
+    </div>
+
+    <script>
+        // --- 1. DİL AYARLARI (YENİ) ---
+
+        // Tüm TR/EN metinlerimizi bir obje içinde saklayalım
+        const translations = {
+            'tr': {
+                title: 'AI Not Düzenleyici',
+                description: 'Özetlenmesini istediğiniz uzun metni buraya yapıştırın.',
+                placeholder: 'Metni buraya yapıştırın...',
+                button: 'Özetle',
+                summary_heading: 'Özet:',
+                summary_placeholder: 'Özetiniz burada görünecek...',
+                page_title: 'AI Not Düzenleyici'
+            },
+            'en': {
+                title: 'AI Note Summarizer',
+                description: 'Paste the long text you want to summarize here.',
+                placeholder: 'Paste your text here...',
+                button: 'Summarize',
+                summary_heading: 'Summary:',
+                summary_placeholder: 'Your summary will appear here...',
+                page_title: 'AI Note Summarizer'
+            }
+        };
+
+        function setLanguage() {
+            // Tarayıcının dilini al (örn: 'tr-TR', 'en-US')
+            // Bize sadece ilk kısım ('tr' veya 'en') lazım
+            const userLang = navigator.language.split('-')[0];
+
+            // Eğer dil 'tr' değilse, varsayılan olarak 'en' kullan
+            const lang = (userLang === 'tr') ? 'tr' : 'en';
+            const t = translations[lang];
+
+            // HTML içindeki ilgili ID'lere metinleri ata
+            document.getElementById('main-title').textContent = t.title;
+            document.getElementById('description-text').textContent = t.description;
+            document.getElementById('text-input').placeholder = t.placeholder;
+            document.getElementById('summarize-btn').textContent = t.button;
+            document.getElementById('summary-heading').textContent = t.summary_heading;
+            document.getElementById('summary-placeholder').textContent = t.summary_placeholder;
+
+            // Sayfa başlığını (sekmedeki yazı) da değiştir
+            document.title = t.title;
+
+            // HTML 'lang' etiketini de güncelle
+            document.documentElement.lang = lang;
+        }
+
+        // --- 2. TEMA DEĞİŞTİRME (MEVCUT) ---
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const body = document.body;
+
+        function checkSystemTheme() {
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                body.classList.add('dark-mode');
+                themeToggleBtn.innerHTML = '☀️';
+            } else {
+                themeToggleBtn.innerHTML = '🌙';
+            }
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            body.classList.toggle('dark-mode');
+            themeToggleBtn.innerHTML = body.classList.contains('dark-mode') ? '☀️' : '🌙';
+        });
+
+        // --- 3. ÖZETLEME BUTONU (MEVCUT) ---
+        const textInput = document.getElementById('text-input');
+        const summarizeBtn = document.getElementById('summarize-btn');
+        const summaryOutput = document.getElementById('summary-output');
+
+        summarizeBtn.addEventListener('click', async () => {
+            summarizeBtn.disabled = true;
+            // Placeholder'ı temizle ve bekleme mesajı göster
+            summaryOutput.innerHTML = "<p>İstek gönderiliyor...</p>";
+
+            try {
+                const response = await fetch('/summarize', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: textInput.value })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    summaryOutput.innerHTML = `<p>${data.summary}</p>`;
+                } else {
+                    summaryOutput.innerHTML = `<p style="color: red;">Hata: ${data.error.message || data.error}</p>`;
+                }
+            } catch (error) {
+                summaryOutput.innerHTML = `<p style="color: red;">Ağ hatası: ${error}</p>`;
+            } finally {
+                summarizeBtn.disabled = false;
+            }
+        });
+
+        // --- 4. SAYFA YÜKLENDİĞİNDE ÇALIŞACAK FONKSİYONLAR ---
+        // Bu, HTML içeriği (DOM) yüklendiğinde hem dili ayarlar hem de temayı kontrol eder.
+        document.addEventListener('DOMContentLoaded', () => {
+            setLanguage();
+            checkSystemTheme();
+        });
+
+    </script>
+</body>
+
+</html>
